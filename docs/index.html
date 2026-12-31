@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily planner</title>
+<meta name="description" content="One day on one page: your people, your day, and small places to keep what you don't want to forget.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest" id="manifest">
+<script>
+// An iPhone keeps the address it was added from only if there is no manifest, and the private link carries the names in its address.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const HOME = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+if (IOS) document.getElementById('manifest').remove();
+</script>
+<style>
+@font-face{font-family:Marcellus;src:url(fonts/Marcellus-400.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Alegreya;src:url(fonts/AlegreyaSans-400.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Alegreya;font-weight:500;src:url(fonts/AlegreyaSans-500.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Alegreya;font-style:italic;src:url(fonts/AlegreyaSans-400i.woff2) format('woff2');font-display:swap}
+:root{--ink:#111317;--soft:#5b6068;--rule:#b9bdc3;--pen:#1f3a93;--wash:#f3f4f6;--paper:#fff;--big:Marcellus,Optima,Candara,Georgia,serif;--text:Alegreya,'Gill Sans',Candara,'Segoe UI',system-ui,sans-serif;--name:98px;--side:18px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--paper);scroll-padding:112px 0 90px}
+body{font:17px/1.35 var(--text);font-feature-settings:"lnum";color:var(--ink);min-height:100vh;min-height:100dvh;padding-bottom:calc(72px + env(safe-area-inset-bottom));overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:var(--big);font-weight:400;line-height:1.15}
+button,input,textarea,select{font:inherit;color:inherit;background:none;border:0;border-radius:0}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--pen);outline-offset:2px}
+textarea,input{outline-offset:-1px}
+[hidden]{display:none!important}
+body *{font-feature-settings:"lnum"}a{color:inherit}
+.wrap{max-width:560px;margin:0 auto;padding:0 max(var(--side),env(safe-area-inset-right)) 0 max(var(--side),env(safe-area-inset-left))}
+header{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1.5px solid var(--ink);padding-top:env(safe-area-inset-top)}
+.date{display:flex;align-items:center;min-height:62px}
+.date h1{flex:1;font-size:27px;min-width:0}
+.date h1 button{text-align:left;padding:8px 0;width:100%;display:block}
+.date h1 small{display:block;font:16px/1.2 var(--text);color:var(--soft)}
+.step{width:46px;height:48px;font-size:0;flex:none}
+.step svg{width:22px;height:22px}
+svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;display:block;margin:auto}
+.jump{display:flex;gap:22px;height:40px;margin-top:-6px}
+.jump button{color:var(--soft);height:40px;border-bottom:3px solid transparent;font-size:16px}
+.jump button[aria-current=true]{color:var(--ink);border-color:var(--ink)}
+/* the paper */
+.line{display:block;width:100%;border-bottom:1px solid var(--rule);padding:9px 2px 6px;min-height:42px;line-height:26px;resize:none;overflow:hidden;color:var(--pen);font-size:18px}
+.line::placeholder{color:#767b83;font-style:italic;font-size:16px;opacity:1}
+.line:focus{border-bottom-color:var(--pen);outline:none;box-shadow:0 1px 0 var(--pen)}
+.note{padding:10px 0;border-bottom:1px solid var(--rule);font-weight:500}
+.quiet{color:var(--soft);font-size:16px}
+section{padding-top:22px}
+h2{font-size:22px;margin-bottom:4px}
+.row{display:grid;grid-template-columns:var(--name) 1fr;column-gap:10px;padding-top:12px}
+.row>h3{font-size:18px;padding-top:12px;overflow-wrap:break-word}
+.row.god>h3{font-size:44px;line-height:1;padding-top:6px}
+.row.first>h3{font-size:23px;padding-top:10px}
+.group{font:italic 16px var(--text);color:var(--soft);padding-top:20px}
+.kid>h3{font-family:var(--text);font-weight:500;font-size:18px}
+.task{display:flex;align-items:flex-start}
+.task .line{flex:1;min-width:0}
+.box{width:34px;height:42px;flex:none;margin-left:-6px}
+.box i{display:block;width:20px;height:20px;border:1.4px solid var(--ink);margin:1px auto 0;position:relative}
+.box svg{position:absolute;left:-1px;top:-6px;width:25px;height:25px;margin:0;stroke:var(--pen);stroke-width:2.4;display:none}
+.done .box .tick,.moved .box .arrow{display:block}
+.box .arrow{left:1px;top:-3px}
+.done .line,.moved .line{color:var(--soft)}
+.fresh .box i{border-color:var(--rule)}
+.go{width:44px;height:42px;flex:none;color:var(--soft);margin-right:-10px}
+.go svg{width:22px;height:22px}
+.num{width:26px;height:42px;flex:none;color:var(--pen);font-size:18px;margin-left:-4px}
+.num:empty::before{content:"·";color:#8b9098}
+.duty{flex:none;padding:9px 8px 6px 2px;line-height:26px;font-weight:500;max-width:58%}
+.dutyrow{border-bottom:1px solid var(--rule)}.dutyrow .line{border:0;box-shadow:none}
+.pray{display:flex}.pray span{font-style:italic;color:var(--soft);font-size:16px;padding-top:10px;line-height:26px;width:34px;margin-left:-2px;flex:none}
+.hour{display:grid;grid-template-columns:54px 1fr}
+.hour span{text-align:right;padding:9px 10px 0 0;line-height:26px;font-weight:500;white-space:nowrap}
+.now span{color:var(--paper)}.now span b{background:var(--ink);padding:1px 6px;margin-right:-6px;font-weight:500}
+.key{display:flex;gap:16px;align-items:center;color:var(--soft);font-style:italic;font-size:15px;padding-bottom:2px;flex-wrap:wrap}
+.keep{border-top:1.5px solid var(--ink);margin-top:30px;padding-top:6px}
+.keep h3{font-size:18px;padding-top:18px}
+.card{border:1.5px solid var(--ink);padding:14px 16px;margin-top:16px}
+.card h2{font-size:20px}.card p+p,.card p+.btn{margin-top:8px}
+.btn{border:1.5px solid var(--ink);min-height:46px;padding:8px 16px;font-weight:500;text-align:center;display:inline-block;text-decoration:none;color:inherit}
+.btn.full{background:var(--ink);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.link{text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:8px 0;text-align:left}
+.brings{display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule);padding:8px 0}
+.firsts{padding:10px 0 9px;border-bottom:1px solid var(--rule)}
+.firsts b{font-weight:500}.firsts span{color:var(--pen)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--rule);padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav div{display:flex;max-width:560px;margin:0 auto}
+nav button{flex:1;height:58px;font-size:15px;color:var(--soft);line-height:1.1;padding:0 4px}
+nav button[aria-current=page]{color:var(--ink);font-weight:500;box-shadow:inset 0 3px 0 var(--ink)}
+.typing nav{display:none}
+/* month */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);border-left:1px solid var(--rule);border-top:1px solid var(--rule);margin-top:14px}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);padding-top:16px;color:var(--soft);font-size:15px;text-align:center;margin-bottom:-8px}
+.cal button,.cal div{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);height:58px;font:19px var(--big);position:relative}
+.cal .today{background:var(--ink);color:#fff}
+.cal .wrote::after{content:"";position:absolute;left:50%;bottom:7px;width:14px;margin-left:-7px;border-bottom:2px solid var(--pen)}
+.cal .today.wrote::after{border-color:#fff}
+.cal .day-note{font-weight:400;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.item{display:grid;grid-template-columns:58px 1fr;gap:8px;width:100%;text-align:left;padding:11px 0;border-bottom:1px solid var(--rule);min-height:46px}
+.item>span:first-child{color:var(--soft)}
+.item p{color:var(--pen);white-space:pre-wrap;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chips button{border:1px solid var(--rule);min-height:44px;padding:6px 13px}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* my planner */
+.field{display:block;padding-top:16px}.field>span{display:block;font-weight:500}.field small{color:var(--soft);font-size:15px}
+.in{width:100%;border:1px solid #8b9098;padding:10px 12px;margin-top:6px;font-size:17px;line-height:1.45;color:var(--pen);resize:vertical;min-height:46px;background:#fff;-webkit-appearance:none;appearance:none}
+.bday{display:grid;grid-template-columns:78px 58px 1fr 44px;gap:6px;align-items:start}
+.bday .in{padding:9px 8px}.bday label{grid-column:1/-1;color:var(--soft);font-size:16px;display:flex;align-items:center;gap:8px;min-height:40px;margin:-2px 0 6px}
+.bday input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;z-index:9;width:max-content;max-width:calc(100vw - 32px)}
+.warn{background:#fff4d6;border-bottom:1.5px solid var(--ink);padding:12px 0}
+/* a bigger screen shows the open book */
+@media (min-width:900px){.wrap,nav div{max-width:1120px}.day{display:grid;grid-template-columns:1fr 1fr;column-gap:72px}.day>.over{grid-column:1/-1}.day .keep{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;column-gap:72px}.keep>h2{grid-column:1/-1}.jump{display:none}:root{--name:130px}html{scroll-padding-top:80px}.narrow{max-width:620px}}
+@media print{nav,header .step,.jump,.card,.go{display:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="date"><button class="step" id="prev" aria-label="Day before"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="title"></h1><button class="step" id="next" aria-label="Day after"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="jump" id="jump" role="group" aria-label="Parts of the day"></div></div></header>
+<div class="warn" id="warn" role="alert" hidden><div class="wrap"></div></div>
+<main class="wrap" id="main"></main>
+<nav aria-label="Pages"><div id="tabs"></div></nav>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="planner.js"></script>
+</body>
+</html>

@@ -6,6 +6,7 @@
 !/package-lock.json
 !/example-day.png
 !/src/
+!/docs/
 !/Plain version, no names/
 /src/*
 !/src/build.js
@@ -18,4 +19,7 @@
 !/src/sample-settings.json
 !/src/settings.json
 !/src/glass.json
+!/src/apptest.js
+!/src/icons.js
+!/src/release.js
 !/src/fonts/

@@ -1,10 +1,19 @@
 # Daily planner
 
-A printed planner for people who don't do well with apps. One day is one open spread: the people you want to invest in and the spiritual things on the left, the day itself on the right, and small places along the bottom to keep what you don't want to forget.
+A daily planner for people who don't do well with apps, on paper or on a phone. One day is one open spread: the people you want to invest in and the spiritual things on the left, the day itself on the right, and small places along the bottom to keep what you don't want to forget.
 
 ![One day, filled in with made-up entries](example-day.png)
 
 *The names and entries in the picture are made up.*
+
+## On a phone
+
+**https://reesy44.github.io/daily-planner/** opens on today. Add it to the home screen and it works like an app, also without internet.
+
+- iPhone: open it in Safari, tap Share, then Add to Home Screen. Write in it from there.
+- Android: open it in Chrome and tap Add to home screen.
+
+What you write stays on your phone. There's no account, and nothing is sent anywhere. Names, responsibilities and birthdays go in under My planner, and you can save a copy there too.
 
 ## Print it
 
@@ -34,6 +43,8 @@ Copy `src/settings.json` to `my-settings.json` and fill in your names, responsib
 
 Git ignores your own settings file and planner folder, so your family's details aren't uploaded by accident.
 
+The phone version is in `docs`: plain HTML and JavaScript, nothing to build. After a change, run `node src/release.js` so phones fetch the new version. `node src/apptest.js chrome use` and `node src/apptest.js chrome size` test it.
+
 ## Fonts
 
-Marcellus and Alegreya Sans, both under the SIL Open Font License. The license texts are in `src/fonts`.
+Marcellus and Alegreya Sans, both under the SIL Open Font License. The license texts are in `src/fonts` and `docs/fonts`.
