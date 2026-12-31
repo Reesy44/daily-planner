@@ -1,0 +1,21 @@
+# Everything stays private unless it is named here. Personal settings and versions with names are never shared.
+/*
+!/.gitignore
+!/README.md
+!/package.json
+!/package-lock.json
+!/example-day.png
+!/src/
+!/Plain version, no names/
+/src/*
+!/src/build.js
+!/src/pages.js
+!/src/dates.js
+!/src/finish.py
+!/src/check.py
+!/src/look.py
+!/src/sample.js
+!/src/sample-settings.json
+!/src/settings.json
+!/src/glass.json
+!/src/fonts/

@@ -1,0 +1,3 @@
+{ "year": 2027, "husband": "My husband", "children": ["Emma","Noah","Grace"], "childRows": 4, "others": ["Mom","Carol","Beth"], "otherRows": 3,
+  "responsibilities": [ { "area": "Church", "rows": 4, "every_day": ["Nursery schedule","Meal train"] }, { "area": "Home", "rows": 4, "every_day": ["Dinner","Bills"] }, { "area": "Errands", "rows": 3, "every_day": [] } ],
+  "birthdays": [ { "date": "1-12", "name": "Aunt Linda’s birthday" }, { "date": "1-19", "name": "Carol’s birthday" } ] }

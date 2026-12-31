@@ -1,0 +1,14 @@
+{
+  "year": 2027,
+  "husband": "My husband",
+  "children": [],
+  "childRows": 4,
+  "others": [],
+  "otherRows": 3,
+  "responsibilities": [
+    { "area": "Church", "rows": 4, "every_day": [] },
+    { "area": "Home", "rows": 4, "every_day": [] },
+    { "area": "", "rows": 3, "every_day": [] }
+  ],
+  "birthdays": []
+}
