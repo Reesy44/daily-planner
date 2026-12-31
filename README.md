@@ -12,8 +12,9 @@ A daily planner for people who don't do well with apps, on paper or on a phone. 
 
 - iPhone: open it in Safari, tap Share, then Add to Home Screen. Write in it from there.
 - Android: open it in Chrome and tap Add to home screen.
+- Computer: open the same address. The whole day fits in the window, and Chrome or Edge can install it from My planner.
 
-What you write stays on your phone. There's no account, and nothing is sent anywhere. Names, responsibilities and birthdays go in under My planner, and you can save a copy there too.
+What you write stays on that phone or computer. There's no account, and nothing is sent anywhere. Names, responsibilities and birthdays go in under My planner, and you can save a copy there too.
 
 ## Print it
 
@@ -43,7 +44,7 @@ Copy `src/settings.json` to `my-settings.json` and fill in your names, responsib
 
 Git ignores your own settings file and planner folder, so your family's details aren't uploaded by accident.
 
-The phone version is in `docs`: plain HTML and JavaScript, nothing to build. After a change, run `node src/release.js` so phones fetch the new version. `node src/apptest.js chrome use` and `node src/apptest.js chrome size` test it.
+The phone version is in `docs`: plain HTML and JavaScript, nothing to build. After a change, run `node src/release.js` so phones fetch the new version. `node src/apptest.js chrome use`, `chrome size` and `chrome desk` test it.
 
 ## Fonts
 

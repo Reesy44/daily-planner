@@ -71,7 +71,9 @@ function notesFor(k, s, short) {
 }
 
 // ---- pieces of the page ----
-const grow = t => { t.style.height = 'auto'; t.style.height = Math.max(42, t.scrollHeight + 1) + 'px'; }, growAll = () => document.querySelectorAll('textarea.line').forEach(grow);
+const grow = t => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 1 + 'px'; }, growAll = () => { const l = [...document.querySelectorAll('textarea.line')]; l.forEach(t => { t.style.height = 'auto'; }); const h = l.map(t => t.scrollHeight); l.forEach((t, i) => { t.style.height = h[i] + 1 + 'px'; }); };
+// nothing on the page may move while the mouse button is down, or the click lands beside its target
+let held = false; const waiting = [], still = f => held ? waiting.push(f) : f();
 function field(label, value, save, ph = '', props = {}) {
   return el('textarea', { class: 'line', rows: 1, 'aria-label': label, placeholder: ph, value: value || '', oninput: e => { grow(e.target); save(e.target.value); }, ...props });
 }
@@ -87,7 +89,7 @@ function taskRow(k, where, t, label, numbered) {
     change(x => { x.x = v; }); if (read()?.n) firsts();
   }, t ? '' : 'to do', { enterKeyHint: 'next',
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); const n = row.nextElementSibling; id && n?.classList.contains('task') ? n.querySelector('textarea').focus() : e.target.blur(); } },
-    onblur: e => { if (id && !e.target.value.trim()) { unmove(); setDay(k, o => { o.t = o.t.filter(x => x.id !== id); }); row.remove(); firsts(); } } });
+    onblur: e => { const t = e.target; still(() => { if (id && !t.value.trim() && document.activeElement !== t) { unmove(); setDay(k, o => { o.t = o.t.filter(x => x.id !== id); }); row.remove(); firsts(); } }); } });
   const unmove = () => { const x = read(); if (x?.m) setDay(x.m, o => { o.t = (o.t || []).filter(y => y.id !== id || y.d); }); };
   const box = el('button', { class: 'box', role: 'checkbox', onclick: () => { if (!id) return text.focus(); const x = read(); if (x.m) { unmove(); change(y => { delete y.m; }); } else change(y => { y.d = !y.d; }); paint(); firsts(); } }, el('i', {}, svg(TICK, 'tick'), svg(ARROW, 'arrow')));
   const go = el('button', { class: 'go', onclick: () => { const to = plus(k, 1); let x; change(y => { y.m = to; x = { ...y }; }); if (!x) return; delete x.m; delete x.d; setDay(to, o => { if (!(o.t ||= []).some(y => y.id === id)) o.t.push(x); }); paint(); firsts(); toast('Moved to ' + (to === plus(today(), 1) ? 'tomorrow' : DAYS[D(to).getDay()])); } }, svg(TO));
@@ -102,10 +104,13 @@ function dutyRow(k, o, a, d) {
   function paint() { const x = st(); row.classList.toggle('done', !!x.d); box.setAttribute('aria-checked', x.d ? 'true' : 'false'); box.setAttribute('aria-label', 'Done: ' + d.name); num.textContent = x.n || ''; num.setAttribute('aria-label', `Order: ${x.n || 'none'}. ${d.name}`); }
   row.append(num, box, el('span', { class: 'duty' }, d.name), field(d.name + ', for this day', st().x, v => { set(x => { x.x = v; }); if (st().n) firsts(); })); paint(); return row;
 }
+// on a computer the waiting empty line stays out of sight once something is written; the plus brings it back
+const plusFor = name => el('button', { class: 'add', 'aria-label': 'Add for ' + name, title: 'Add', onclick: e => { const box = e.currentTarget.closest('.adds'); box.classList.add('adding'); const l = box.querySelectorAll('.fresh textarea'); l[l.length - 1]?.focus(); } }, '+');
+document.addEventListener('focusin', e => { if (e.target.matches?.('.row.adds .todos textarea')) e.target.closest('.adds').classList.add('adding'); });
 // what is prayed for someone stays from day to day until it is changed
 const latest = (o, k) => { const ks = Object.keys(o || {}).filter(x => x <= k).sort(); return ks.length ? o[ks.at(-1)] : ''; };
 function person(k, o, p, cls, prays) {
-  return el('div', { class: 'row ' + cls }, el('h3', {}, p.name), el('div', {}, tasks(k, o, p.id, 'To do for ' + p.name),
+  return el('div', { class: 'row adds ' + cls }, el('h3', {}, p.name, plusFor(p.name)), el('div', { class: 'both' }, el('div', { class: 'todos' }, tasks(k, o, p.id, 'To do for ' + p.name)),
     el('div', { class: 'pray' }, el('span', {}, 'pray'), field('To pray for ' + p.name, latest(prays[p.id], k), v => put('pray', q => { (q[p.id] ||= {})[k] = v; })))));
 }
 // goals and events are written once and stay until they are finished
@@ -113,7 +118,7 @@ function staying(k, key, label, ph) {
   const box = el('div'), list = get(key, { l: [] }).l.filter(x => x.from <= k && (!x.to || x.to >= k)), goal = key === 'goals';
   const one = x => {
     let id = x && x.id; const row = el('div', { class: 'task' }), change = fn => put(key, q => { const y = (q.l ||= []).find(z => z.id === id); if (y) fn(y); }), read = () => get(key, { l: [] }).l.find(z => z.id === id) || {};
-    const t = field(label, x && x.x, v => { if (!id) { if (!v.trim()) return; id = newId(); put(key, q => { (q.l ||= []).push({ id, x: v, from: k }); }); row.after(one(null)); growAll(); paint(); } else change(y => { y.x = v; }); }, x ? '' : ph, { onblur: e => { if (id && !e.target.value.trim()) { put(key, q => { q.l = q.l.filter(z => z.id !== id); }); row.remove(); } } });
+    const t = field(label, x && x.x, v => { if (!id) { if (!v.trim()) return; id = newId(); put(key, q => { (q.l ||= []).push({ id, x: v, from: k }); }); row.after(one(null)); growAll(); paint(); } else change(y => { y.x = v; }); }, x ? '' : ph, { onblur: e => { const t = e.target; still(() => { if (id && !t.value.trim() && document.activeElement !== t) { put(key, q => { q.l = q.l.filter(z => z.id !== id); }); row.remove(); } }); } });
     const b = el('button', { class: 'box', role: 'checkbox', onclick: () => { if (!id) return t.focus(); if (goal) setDay(k, q => { const g = q.goal ||= {}; g[id] ? delete g[id] : g[id] = 1; }); else change(y => { y.to ? delete y.to : y.to = k; }); paint(); } }, el('i', {}, svg(TICK, 'tick')));
     const end = goal && el('button', { class: 'go', 'aria-label': 'Take this goal off after today', onclick: () => { change(y => { y.to = k; }); paint(); toast('This goal ends today', () => { change(y => { delete y.to; }); paint(); }); } }, svg('M7 7l10 10M17 7L7 17'));
     function paint() { const y = read(), on = goal ? !!day(k).goal?.[id] : !!y.to; row.className = 'task' + (on ? ' done' : '') + (id ? '' : ' fresh'); b.setAttribute('aria-checked', on ? 'true' : 'false'); b.setAttribute('aria-label', (goal ? 'Done today: ' : 'Finished: ') + (y.x || 'new line')); if (end) end.hidden = !id || !!y.to; }
@@ -150,7 +155,7 @@ function drawDay() {
   title(DAYS[d.getDay()], `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`, true, 'Open the month');
   const orphan = (o.t || []).filter(t => !known.has(t.w));     // written for someone who is no longer on the list
   const hours = []; const n = new Date(); for (let h = 6; h <= 22; h++) { const now = k === today() && n.getHours() === h; hours.push(el('div', { class: 'hour' + (now ? ' now' : '') }, el('span', {}, el('b', {}, h === 12 ? 'noon' : h > 12 ? h - 12 : h)), field(`${h === 12 ? 'Noon' : (h > 12 ? h - 12 : h) + (h < 12 ? ' am' : ' pm')}`, o.h?.[h], v => setDay(k, q => { (q.h ||= {})[h] = v; })))); }
-  $('#main').replaceChildren(el('div', { class: 'day' }, installCard(), newLinkCard(), notesFor(k, s).length > 0 && el('div', { class: 'over' }, notesFor(k, s).map(x => el('p', { class: 'note' }, x))), leftOver(k), el('div', { class: 'firsts over', id: 'firsts', hidden: true, role: 'group', 'aria-label': 'What comes first today' }),
+  $('#main').replaceChildren(el('div', { class: 'day' }, el('div', { class: 'tops over' }, installCard(), newLinkCard(), notesFor(k, s).length > 0 && el('div', { class: 'over' }, notesFor(k, s).map(x => el('p', { class: 'note' }, x))), leftOver(k), el('div', { class: 'firsts over', id: 'firsts', hidden: true, role: 'group', 'aria-label': 'What comes first today' })),
     el('div', { id: 'people' },
       el('div', { class: 'row god' }, el('h3', {}, 'God'), el('div', {}, field('God', o.god, save('god')))),
       s.spouse.name && person(k, o, s.spouse, 'first', prays),
@@ -160,13 +165,13 @@ function drawDay() {
       el('section', {}, el('h2', {}, 'Prayer'), field('Prayer', o.prayer, save('prayer'))),
       el('section', {}, el('h2', {}, 'Spiritual goals'), staying(k, 'goals', 'Spiritual goal', 'stays here until you take it off'))),
     el('div', { id: 'hours' },
-      el('section', {}, el('h2', {}, 'The day'), hours),
-      el('section', {}, el('h2', {}, 'My responsibilities'), el('div', { class: 'key' }, el('span', {}, '1 to 3: what comes first'), el('span', {}, '→ tomorrow')),
-        s.areas.map(a => [el('h3', { style: 'font-size:18px;padding-top:12px' }, a.name), a.duties.map(x => dutyRow(k, o, a, x)), tasks(k, o, a.id, a.name, true)]),
+      el('section', { class: 'c-day' }, el('h2', {}, 'The day'), hours),
+      el('div', { class: 'c-mine' }, el('section', {}, el('h2', {}, 'My responsibilities'), el('div', { class: 'key' }, el('span', {}, '1 to 3: what comes first'), el('span', {}, '→ tomorrow')),
+        s.areas.map(a => el('div', { class: 'adds area' }, el('h3', {}, a.name, plusFor(a.name)), el('div', { class: 'todos' }, a.duties.map(x => dutyRow(k, o, a, x)), tasks(k, o, a.id, a.name, true)))),
         orphan.length > 0 && [el('p', { class: 'group' }, 'Also written on this day'), orphan.map(t => taskRow(k, t.w, t, 'To do', true))]),
-      el('section', {}, el('h2', {}, 'Events I’m planning'), staying(k, 'events', 'Event', 'what, when, and what comes next'))),
+      el('section', {}, el('h2', {}, 'Events I’m planning'), staying(k, 'events', 'Event', 'what, when, and what comes next')))),
     el('div', { class: 'keep', id: 'keep' }, KEEP.map(([f, n]) => el('div', {}, el('h3', {}, n), field(n, o.keep?.[f], v => setDay(k, q => { (q.keep ||= {})[f] = v; })))))));
-  firsts(); growAll(); spy();
+  firsts(); fit(); spy();
 }
 // ---- month ----
 function drawMonth() {
@@ -174,10 +179,10 @@ function drawMonth() {
   title(MONTHS[m - 1], String(y), false);
   for (let i = 0; i < lead; i++) cells.push(el('div'));
   for (let d = 1; d <= n; d++) { const k = `${y}-${two(m)}-${two(d)}`, notes = notesFor(k, s, true), wrote = hasText(day(k)); for (const x of notes) list.push([d, x, k]);
-    cells.push(el('button', { class: (k === today() ? 'today ' : '') + (wrote ? 'wrote ' : '') + (notes.length ? 'day-note' : ''), 'aria-label': `${MONTHS[m - 1]} ${d}${notes.length ? ', ' + notes.join(', ') : ''}${wrote ? ', something written' : ''}`, onclick: () => open({ v: 'day', k }) }, String(d))); }
+    cells.push(el('button', { class: (k === today() ? 'today ' : '') + (wrote ? 'wrote ' : '') + (notes.length ? 'day-note' : ''), 'aria-label': `${MONTHS[m - 1]} ${d}${notes.length ? ', ' + notes.join(', ') : ''}${wrote ? ', something written' : ''}`, onclick: () => open({ v: 'day', k }) }, el('span', {}, String(d)), notes.length > 0 && el('small', { 'aria-hidden': 'true' }, notes.join(', ')))); }
   for (let i = (lead + n) % 7; i && i < 7; i++) cells.push(el('div'));
   const open_ = s.days.filter(b => b.m === m && !b.d && (!b.y || b.y === y));
-  $('#main').replaceChildren(el('div', { class: 'narrow' }, el('div', { class: 'wk', 'aria-hidden': 'true' }, DAYS.map(d => el('span', {}, d.slice(0, 3)))), el('div', { class: 'cal' }, cells),
+  $('#main').replaceChildren(el('div', { class: 'narrow month' }, el('div', {}, el('div', { class: 'wk', 'aria-hidden': 'true' }, DAYS.map(d => el('span', {}, d.slice(0, 3)))), el('div', { class: 'cal', style: `--weeks:${Math.ceil((lead + n) / 7)}` }, cells)),
     el('section', {}, list.map(([d, x, k]) => el('button', { class: 'item', onclick: () => open({ v: 'day', k }) }, el('span', {}, `${DAYS[D(k).getDay()].slice(0, 3)} ${d}`), el('span', {}, x))), open_.map(b => el('button', { class: 'item', onclick: () => open({ v: 'mine' }) }, el('span', {}, 'day?'), el('span', {}, b.name))), !list.length && !open_.length && el('p', { class: 'quiet' }, 'No birthdays or special days this month.'))));
 }
 const hasText = o => !!(o.god || o.bible || o.prayer || Object.values(o.h || {}).some(Boolean) || Object.values(o.keep || {}).some(Boolean) || (o.t || []).some(t => t.x) || Object.values(o.duty || {}).some(x => x.d || x.x) || Object.keys(o.goal || {}).length);
@@ -186,8 +191,8 @@ function drawBack() {
   const y = view.y, f = view.f || 'r'; title('Looking back', String(y), false);
   const keys = allKeys().concat(Object.keys(memory)).filter(k => k.startsWith('day:' + y)).sort(), out = []; let mon = '';
   for (const key of [...new Set(keys)]) { const k = key.slice(4), o = get(key).keep || {}; for (const [id, n] of KEEP) if ((f === 'all' || f === id) && (o[id] || '').trim()) { const M = MONTHS[D(k).getMonth()]; if (M !== mon) { mon = M; out.push(el('h2', { style: 'padding-top:22px' }, M)); } out.push(el('button', { class: 'item', onclick: () => open({ v: 'day', k }) }, el('span', {}, `${DAYS[D(k).getDay()].slice(0, 3)} ${D(k).getDate()}`), el('span', {}, f === 'all' && el('span', { class: 'quiet' }, n), el('p', {}, o[id].trim())))); } }
-  $('#main').replaceChildren(el('div', { class: 'narrow' }, el('div', { class: 'chips', role: 'group', 'aria-label': 'Show' }, [...KEEP, ['all', 'Everything']].map(([id, n]) => el('button', { 'aria-pressed': String(f === id), onclick: () => { view.f = id; draw(); } }, n))),
-    out.length ? out : el('p', { class: 'quiet', style: 'padding-top:24px' }, `What you write at the bottom of each day comes together here. Nothing yet for ${y}.`)));
+  $('#main').replaceChildren(el('div', { class: 'narrow back' }, el('div', { class: 'chips', role: 'group', 'aria-label': 'Show' }, [...KEEP, ['all', 'Everything']].map(([id, n]) => el('button', { 'aria-pressed': String(f === id), onclick: () => { view.f = id; draw(); } }, n))),
+    el('div', {}, out.length ? out : el('p', { class: 'quiet', style: 'padding-top:24px' }, `What you write at the bottom of each day comes together here. Nothing yet for ${y}.`))));
 }
 // ---- my planner ----
 function drawMine() {
@@ -210,12 +215,13 @@ function drawMine() {
   drawAreas(); drawDays();
   const paste = el('input', { class: 'in', placeholder: 'https://…', 'aria-label': 'Private link', autocomplete: 'off', oninput: e => { const l = fromLink(e.target.value); if (l) { useLink(l); draw(); toast('Names and birthdays are in'); } } });
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async e => { const x = e.target.files[0]; if (!x) return; try { toast(restore(JSON.parse(await x.text()))); draw(); } catch (er) { toast('That file isn’t a planner copy'); } } });
-  $('#main').replaceChildren(el('div', { class: 'narrow' },
-    f('Husband or wife', '', spouse), f('Children', 'One name on each line, in your order', people('kids', 'k', 'Children')), f('Others I want to invest in', 'One name on each line', people('others', 'o', 'Others')),
+  $('#main').replaceChildren(el('div', { class: 'narrow mine' },
+    el('div', {}, f('Husband or wife', '', spouse), f('Children', 'One name on each line, in your order', people('kids', 'k', 'Children')), f('Others I want to invest in', 'One name on each line', people('others', 'o', 'Others'))),
+    asked && matchMedia('(hover:hover) and (pointer:fine)').matches && el('section', {}, el('h2', {}, 'On this computer'), el('p', {}, 'It can open in its own window, like any other program.'), el('div', { class: 'btns' }, el('button', { class: 'btn full', onclick: async () => { asked.prompt(); await asked.userChoice; asked = null; draw(); } }, 'Install it'))),
     el('section', {}, el('h2', {}, 'My responsibilities'), el('p', { class: 'quiet' }, 'Under each area, the things to see every single day, one on each line.'), areas),
     el('section', {}, el('h2', {}, 'Birthdays and special days'), bd),
-    el('section', {}, el('h2', {}, 'Keep a copy'), el('p', {}, 'What you write is only on this phone. Nobody else can see it, and it’s gone if the phone or the app is. Save a copy now and then.'), el('div', { class: 'btns' }, el('button', { class: 'btn full', onclick: backup }, 'Save a copy'), el('button', { class: 'btn', onclick: () => file.click() }, 'Bring a copy back')), file),
-    el('section', {}, el('h2', {}, 'The same names on another phone'), el('p', {}, 'A private link carries the names, responsibilities and birthdays above, not what you write. Only send it to family.'), el('div', { class: 'btns' }, el('button', { class: 'btn', onclick: share }, 'Send the private link')), f('Got a private link?', 'Paste it here to use its names', paste)),
+    el('section', {}, el('h2', {}, 'Keep a copy'), el('p', {}, 'What you write is only on this device. Your phone and your computer don’t share it, and it’s gone if the device or the app is. Save a copy now and then.'), el('div', { class: 'btns' }, el('button', { class: 'btn full', onclick: backup }, 'Save a copy'), el('button', { class: 'btn', onclick: () => file.click() }, 'Bring a copy back')), file),
+    el('section', {}, el('h2', {}, 'The same names on another device'), el('p', {}, 'A private link carries the names, responsibilities and birthdays above, not what you write. Only send it to family.'), el('div', { class: 'btns' }, el('button', { class: 'btn', onclick: share }, 'Send the private link')), f('Got a private link?', 'Paste it here to use its names', paste)),
     el('section', {}, el('h2', {}, 'On paper'), el('p', {}, el('a', { href: 'https://github.com/Reesy44/daily-planner', target: '_blank', rel: 'noopener', class: 'link' }, 'The printed planner')))));
 }
 async function share() { const url = makeLink(); try { if (navigator.share) { await navigator.share({ url }); return; } } catch (e) { if (e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch (e) { toast('Couldn’t copy the link'); } }
@@ -232,6 +238,21 @@ function restore(o) {    // puts a copy together with what is here: nothing writ
   return n === 1 ? '1 day is back' : n + ' days are back';
 }
 // ---- moving around ----
+// on a computer the rows get a little tighter on a very full day, so that everything stays in view
+const DESK = matchMedia('(min-width:1000px) and (hover:hover) and (pointer:fine)');
+function fit() {
+  const root = document.documentElement.style, over = () => ['#people', '.c-mine'].some(q => { const e = $(q); return e && e.scrollHeight - e.clientHeight > 1; });
+  if (!DESK.matches || view.v !== 'day') { root.removeProperty('--k'); return growAll(); }
+  for (const k of [1, .95, .9, .85, .8]) { root.setProperty('--k', k); growAll(); if (!over()) break; }
+}
+function settle() {
+  if (held) return; waiting.splice(0).forEach(f => f());
+  document.querySelectorAll('.adding').forEach(b => { if (!b.contains(document.activeElement)) b.classList.remove('adding'); });
+  if (DESK.matches && !writing()) fit();
+}
+addEventListener('pointerdown', () => { held = true; }, true);
+for (const e of ['pointerup', 'pointercancel', 'dragend', 'blur']) addEventListener(e, x => { if (e === 'blur' && x.target !== window) return; held = false; setTimeout(settle, 40); }, true);
+document.addEventListener('focusout', () => setTimeout(settle, 60));
 let timer; function toast(s, undo) { const t = $('#toast'); t.replaceChildren(s, ...(undo ? [el('button', { class: 'link', style: 'margin-left:14px;color:#fff;min-height:0;padding:0', onclick: () => { undo(); t.hidden = true; } }, 'Undo')] : [])); t.hidden = false; clearTimeout(timer); timer = setTimeout(() => { t.hidden = true; }, undo ? 6000 : 2600); }
 function title(a, b, tap, label) { $('#title').replaceChildren(tap ? el('button', { onclick: () => open({ v: 'month', m: view.k.slice(0, 7) }), title: label }, a, el('small', {}, b)) : el('span', {}, a, b && el('small', {}, b))); }
 const TABS = [['day', 'Today'], ['month', 'Month'], ['back', 'Looking back'], ['mine', 'My planner']], JUMP = [['people', 'My people'], ['hours', 'The day'], ['keep', 'To remember']];
@@ -246,7 +267,7 @@ const move = n => { if (view.v === 'day') open({ v: 'day', k: plus(view.k, n) },
 $('#prev').onclick = () => move(-1); $('#next').onclick = () => move(1);
 $('#jump').append(...JUMP.map(([id, n]) => el('button', { 'data-to': id, onclick: () => $('#' + id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) }, n)));
 function spy() { if (view.v !== 'day') return; let on = 'people'; for (const [id] of JUMP) { const e = $('#' + id); if (e && e.getBoundingClientRect().top < innerHeight * .4) on = id; } if (scrollY > 100 && innerHeight + scrollY > document.documentElement.scrollHeight - 40) on = 'keep'; for (const b of $('#jump').children) b.setAttribute('aria-current', String(b.dataset.to === on)); }
-addEventListener('scroll', spy, { passive: true }); let wide = innerWidth; addEventListener('resize', () => { if (innerWidth !== wide) { wide = innerWidth; growAll(); } });
+addEventListener('scroll', spy, { passive: true }); let wide = '', size = () => innerWidth + (matchMedia('(pointer:fine)').matches ? 'x' + innerHeight : ''); addEventListener('resize', () => { if (size() !== wide) { wide = size(); fit(); } });
 addEventListener('popstate', e => { if (e.state?.v) { view = e.state; auto = view.v === 'day' && view.k === today(); draw(); scrollTo(0, 0); } });
 const writing = () => /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName);
 // the bar at the bottom makes room while the keyboard is really open (closing an Android keyboard leaves the field active)
@@ -256,12 +277,14 @@ keys(); (vv || window).addEventListener('resize', keys); document.addEventListen
 let stale = false; const fresh = () => { if (writing()) { stale = true; return; } stale = false; const y = scrollY; draw(); scrollTo(0, y); };
 addEventListener('storage', e => { if (!e.key || e.key.startsWith(PRE)) fresh(); }); document.addEventListener('focusout', () => setTimeout(() => { if (stale && !writing()) fresh(); }, 300));
 let last = today(); const wake = () => { if (document.visibilityState !== 'visible') return; if (auto && last !== today() && !writing()) { last = today(); open({ v: 'day', k: last }, true); } last = today(); }; document.addEventListener('visibilitychange', wake); setInterval(wake, 60000);
-let asked = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); asked = e; const c = $('#install'); if (c) c.replaceWith(installCard() || ''); });
+let asked = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); asked = e; const c = $('#install'); if (c) c.replaceWith(installCard() || ''); else if (view.v === 'mine' && !writing()) draw(); });
+addEventListener('appinstalled', () => { asked = null; if (view.v === 'mine') draw(); });
+addEventListener('keydown', e => { if (writing() || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || view.v === 'mine') return; if (e.key === 'ArrowLeft') move(-1); else if (e.key === 'ArrowRight') move(1); });
 
 // ---- start ----
 { const l = fromLink(location.hash); if (l && !get('settings', null)) useLink(l);
   // An iPhone needs the whole address for its home screen. Anywhere else the names leave the address bar once they are stored.
   if (l && !IOS && !broken && get('settings', {}).code === l.code) history.replaceState(null, '', location.pathname); }
 history.replaceState(view, ''); draw();
-document.fonts?.ready.then(growAll); if (HOME) navigator.storage?.persist?.().catch(() => {});
+document.fonts?.ready.then(fit); if (HOME) navigator.storage?.persist?.().catch(() => {});
 if ('serviceWorker' in navigator && /^http/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
