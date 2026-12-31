@@ -44,7 +44,7 @@ Copy `src/settings.json` to `my-settings.json` and fill in your names, responsib
 
 Git ignores your own settings file and planner folder, so your family's details aren't uploaded by accident.
 
-The phone version is in `docs`: plain HTML and JavaScript, nothing to build. After a change, run `node src/release.js` so phones fetch the new version. `node src/apptest.js chrome use`, `chrome size` and `chrome desk` test it.
+The phone version is in `docs`: plain HTML and JavaScript, nothing to build. After a change, run `node src/release.js` so phones fetch the new version. `node src/apptest.js chrome use`, `chrome size`, `chrome desk` and `chrome touch` test it.
 
 ## Fonts
 

@@ -135,7 +135,7 @@ function firsts() {      // the numbered things, at the top of the day
   l.sort((a, b) => a[0] - b[0]); box.hidden = !l.length; box.replaceChildren(...l.map(([n, x]) => el('div', {}, el('b', {}, n + '  '), el('span', {}, x))));
 }
 function installCard() {
-  if (HOME || !matchMedia('(pointer:coarse)').matches || get('hidecard', 0) === today()) return null;
+  if (HOME || !(IOS || /Android/.test(navigator.userAgent)) || get('hidecard', 0) === today()) return null;
   const c = el('div', { class: 'card over', id: 'install' }, el('h2', {}, 'Put it on your home screen'));
   if (IOS) c.append(el('p', {}, 'Tap Share (if you don’t see it, tap ••• first), then Add to Home Screen. Open the planner from there before you write.'), el('p', { class: 'quiet' }, 'What you write here in Safari doesn’t move to the home screen.'));
   else c.append(el('p', {}, asked ? 'Then it opens like an app, also without internet.' : 'In Chrome, tap ⋮ and then Add to home screen. It then opens like an app, also without internet.'), ...(asked ? [el('button', { class: 'btn full', onclick: async () => { asked.prompt(); await asked.userChoice; asked = null; draw(); } }, 'Add to home screen')] : []));
@@ -217,7 +217,7 @@ function drawMine() {
   const file = el('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: async e => { const x = e.target.files[0]; if (!x) return; try { toast(restore(JSON.parse(await x.text()))); draw(); } catch (er) { toast('That file isn’t a planner copy'); } } });
   $('#main').replaceChildren(el('div', { class: 'narrow mine' },
     el('div', {}, f('Husband or wife', '', spouse), f('Children', 'One name on each line, in your order', people('kids', 'k', 'Children')), f('Others I want to invest in', 'One name on each line', people('others', 'o', 'Others'))),
-    asked && matchMedia('(hover:hover) and (pointer:fine)').matches && el('section', {}, el('h2', {}, 'On this computer'), el('p', {}, 'It can open in its own window, like any other program.'), el('div', { class: 'btns' }, el('button', { class: 'btn full', onclick: async () => { asked.prompt(); await asked.userChoice; asked = null; draw(); } }, 'Install it'))),
+    asked && !/Android/.test(navigator.userAgent) && el('section', {}, el('h2', {}, 'On this computer'), el('p', {}, 'It can open in its own window, like any other program.'), el('div', { class: 'btns' }, el('button', { class: 'btn full', onclick: async () => { asked.prompt(); await asked.userChoice; asked = null; draw(); } }, 'Install it'))),
     el('section', {}, el('h2', {}, 'My responsibilities'), el('p', { class: 'quiet' }, 'Under each area, the things to see every single day, one on each line.'), areas),
     el('section', {}, el('h2', {}, 'Birthdays and special days'), bd),
     el('section', {}, el('h2', {}, 'Keep a copy'), el('p', {}, 'What you write is only on this device. Your phone and your computer don’t share it, and it’s gone if the device or the app is. Save a copy now and then.'), el('div', { class: 'btns' }, el('button', { class: 'btn full', onclick: backup }, 'Save a copy'), el('button', { class: 'btn', onclick: () => file.click() }, 'Bring a copy back')), file),
@@ -239,11 +239,12 @@ function restore(o) {    // puts a copy together with what is here: nothing writ
 }
 // ---- moving around ----
 // on a computer the rows get a little tighter on a very full day, so that everything stays in view
-const DESK = matchMedia('(min-width:1000px) and (hover:hover) and (pointer:fine)');
+// by size only: some laptops say they are a touch screen without a mouse
+const DESK = matchMedia('(min-width:1000px) and (min-height:480px)');
 function fit() {
   const root = document.documentElement.style, over = () => ['#people', '.c-mine'].some(q => { const e = $(q); return e && e.scrollHeight - e.clientHeight > 1; });
   if (!DESK.matches || view.v !== 'day') { root.removeProperty('--k'); return growAll(); }
-  for (const k of [1, .95, .9, .85, .8]) { root.setProperty('--k', k); growAll(); if (!over()) break; }
+  for (const k of [1, .95, .9, .85, .8, .75]) { root.setProperty('--k', k); growAll(); if (!over()) break; }
 }
 function settle() {
   if (held) return; waiting.splice(0).forEach(f => f());
@@ -267,7 +268,7 @@ const move = n => { if (view.v === 'day') open({ v: 'day', k: plus(view.k, n) },
 $('#prev').onclick = () => move(-1); $('#next').onclick = () => move(1);
 $('#jump').append(...JUMP.map(([id, n]) => el('button', { 'data-to': id, onclick: () => $('#' + id).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) }, n)));
 function spy() { if (view.v !== 'day') return; let on = 'people'; for (const [id] of JUMP) { const e = $('#' + id); if (e && e.getBoundingClientRect().top < innerHeight * .4) on = id; } if (scrollY > 100 && innerHeight + scrollY > document.documentElement.scrollHeight - 40) on = 'keep'; for (const b of $('#jump').children) b.setAttribute('aria-current', String(b.dataset.to === on)); }
-addEventListener('scroll', spy, { passive: true }); let wide = '', size = () => innerWidth + (matchMedia('(pointer:fine)').matches ? 'x' + innerHeight : ''); addEventListener('resize', () => { if (size() !== wide) { wide = size(); fit(); } });
+addEventListener('scroll', spy, { passive: true }); let wide = '', size = () => innerWidth + (DESK.matches ? 'x' + innerHeight : ''); addEventListener('resize', () => { if (size() !== wide) { wide = size(); fit(); } });
 addEventListener('popstate', e => { if (e.state?.v) { view = e.state; auto = view.v === 'day' && view.k === today(); draw(); scrollTo(0, 0); } });
 const writing = () => /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName);
 // the bar at the bottom makes room while the keyboard is really open (closing an Android keyboard leaves the field active)
@@ -285,6 +286,14 @@ addEventListener('keydown', e => { if (writing() || e.altKey || e.ctrlKey || e.m
 { const l = fromLink(location.hash); if (l && !get('settings', null)) useLink(l);
   // An iPhone needs the whole address for its home screen. Anywhere else the names leave the address bar once they are stored.
   if (l && !IOS && !broken && get('settings', {}).code === l.code) history.replaceState(null, '', location.pathname); }
+{ let a; try { a = sessionStorage.getItem('planner.again'); sessionStorage.removeItem('planner.again'); } catch (e) {} if (a && history.state?.v) { view = history.state; auto = view.v === 'day' && view.k === today(); } }
 history.replaceState(view, ''); draw();
 document.fonts?.ready.then(fit); if (HOME) navigator.storage?.persist?.().catch(() => {});
-if ('serviceWorker' in navigator && /^http/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+// a new version shows by itself, on the same page, as soon as nobody is writing
+if ('serviceWorker' in navigator && /^http/.test(location.protocol)) {
+  const sw = navigator.serviceWorker; let had = !!sw.controller, newer = false;
+  const renew = () => { if (!newer || writing() || held) return; newer = false; try { sessionStorage.setItem('planner.again', '1'); } catch (e) {} location.reload(); };
+  sw.addEventListener('controllerchange', () => { newer = had; had = true; renew(); });
+  document.addEventListener('focusout', () => setTimeout(renew, 500));
+  sw.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); })).catch(() => {});
+}
